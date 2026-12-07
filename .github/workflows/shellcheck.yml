@@ -30,8 +30,23 @@ jobs:
       - name: Self checkout
         uses: actions/checkout@v4
 
-      - name: Install shellcheck
-        run: sudo snap install shellcheck
+      # WORKAROUND: use snap method after https://github.com/koalaman/shellcheck/issues/3651
+      - name: Install Shellcheck
+        shell: bash
+        run: |
+          SHELLCHECK_URL=https://github.com/koalaman/shellcheck/releases/download/stable/shellcheck-stable.linux.x86_64.tar.xz
+          SHELLCHECK_DIR="$(mktemp -d)"
+          curl --proto "=https" --retry 5 --location --fail --show-error \
+            "${SHELLCHECK_URL}" \
+            --output "${SHELLCHECK_DIR}/shellcheck.tar.xz"
+          tar --extract --xz \
+            --file "${SHELLCHECK_DIR}/shellcheck.tar.xz" \
+            --directory "${SHELLCHECK_DIR}" \
+            --strip-components=1
+          sudo install -m 0755 "${SHELLCHECK_DIR}/shellcheck" /usr/local/bin/
+
+      # - name: Install shellcheck
+      #   run: sudo snap install shellcheck
 
       - name: Compile list of files to lint
         run: |
